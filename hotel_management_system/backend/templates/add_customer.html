@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Add Customer - Hotel Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-2">
+                <i class="fas fa-user-plus"></i> Add Customer
+            </h1>
+            <p class="text-muted">Add new customer to the system</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Customer Information</h5>
+                </div>
+                <div class="card-body">
+                    <div id="alertBox"></div>
+
+                    <form id="customerForm">
+                        <!-- Personal Information -->
+                        <h6 class="mb-3">Personal Information</h6>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="firstName" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="lastName" required>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" id="phoneNumber" placeholder="10 digit number" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email">
+                            </div>
+                        </div>
+
+                        <!-- ID Proof Information -->
+                        <h6 class="mb-3 mt-4">ID Proof Information</h6>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">ID Proof Type <span class="text-danger">*</span></label>
+                                <select class="form-select" id="idProofType" required>
+                                    <option value="">Select ID Type</option>
+                                    <option value="Aadhar">Aadhar</option>
+                                    <option value="PAN">PAN</option>
+                                    <option value="Passport">Passport</option>
+                                    <option value="Driving License">Driving License</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">ID Proof Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="idProofNumber" required>
+                            </div>
+                        </div>
+
+                        <!-- Address Information -->
+                        <h6 class="mb-3 mt-4">Address Information</h6>
+                        <div class="mb-3">
+                            <label class="form-label">Address</label>
+                            <textarea class="form-control" id="address" rows="3"></textarea>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">City</label>
+                                <input type="text" class="form-control" id="city">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">State</label>
+                                <input type="text" class="form-control" id="state">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">ZIP Code</label>
+                                <input type="text" class="form-control" id="zipCode">
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Add Customer
+                            </button>
+                            <button type="reset" class="btn btn-secondary">
+                                <i class="fas fa-redo"></i> Clear Form
+                            </button>
+                            <a href="/customers" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left"></i> Back
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Information Card -->
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-header">
+                    <h5 class="mb-0">Instructions</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Required Fields:</h6>
+                    <ul class="small">
+                        <li>First Name</li>
+                        <li>Last Name</li>
+                        <li>Phone Number</li>
+                        <li>ID Proof Type</li>
+                        <li>ID Proof Number</li>
+                    </ul>
+                    
+                    <h6 class="mt-3">Rules:</h6>
+                    <ul class="small">
+                        <li>Phone number must be 10 digits</li>
+                        <li>ID Proof Number must be unique</li>
+                        <li>Email is optional but recommended</li>
+                        <li>Address information helps in records</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('customerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const alertBox = document.getElementById('alertBox');
+        
+        // Validation
+        const phoneNumber = document.getElementById('phoneNumber').value;
+        if (phoneNumber.length !== 10 || isNaN(phoneNumber)) {
+            alertBox.innerHTML = '<div class="alert alert-warning">Phone number must be 10 digits</div>';
+            return;
+        }
+        
+        const data = {
+            first_name: document.getElementById('firstName').value,
+            last_name: document.getElementById('lastName').value,
+            phone_number: phoneNumber,
+            email: document.getElementById('email').value,
+            id_proof_type: document.getElementById('idProofType').value,
+            id_proof_number: document.getElementById('idProofNumber').value,
+            address: document.getElementById('address').value,
+            city: document.getElementById('city').value,
+            state: document.getElementById('state').value,
+            zip_code: document.getElementById('zipCode').value
+        };
+        
+        try {
+            const response = await fetch('/add-customer', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alertBox.innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i> Customer added successfully!</div>';
+                document.getElementById('customerForm').reset();
+                setTimeout(() => window.location.href = '/customers', 1500);
+            } else {
+                alertBox.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> ${result.message}</div>`;
+            }
+        } catch (error) {
+            alertBox.innerHTML = '<div class="alert alert-danger">An error occurred. Please try again.</div>';
+        }
+    });
+</script>
+{% endblock %}

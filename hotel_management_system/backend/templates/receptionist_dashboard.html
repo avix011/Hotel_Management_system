@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Receptionist Dashboard - Hotel Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-receptionist text-white">
+                <div class="card-body">
+                    <h2 class="card-title mb-0">
+                        <i class="fas fa-concierge-bell"></i> Receptionist Dashboard
+                    </h2>
+                    <p class="card-text mt-2">Welcome, <strong>{{ username }}</strong>! Manage guest interactions and bookings.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Row -->
+    <div class="row mb-4">
+        <!-- Today's Bookings Card -->
+        <div class="col-md-4 col-lg-4 mb-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center">
+                    <div class="icon-circle bg-info mb-3">
+                        <i class="fas fa-calendar-check text-white fa-2x"></i>
+                    </div>
+                    <h6 class="text-muted mb-2">Today's Bookings</h6>
+                    <h3 class="mb-0">{{ stats.today_bookings }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Rooms Card -->
+        <div class="col-md-4 col-lg-4 mb-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center">
+                    <div class="icon-circle bg-success mb-3">
+                        <i class="fas fa-door-open text-white fa-2x"></i>
+                    </div>
+                    <h6 class="text-muted mb-2">Available Rooms</h6>
+                    <h3 class="mb-0">{{ stats.available_rooms }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Checkouts Card -->
+        <div class="col-md-4 col-lg-4 mb-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center">
+                    <div class="icon-circle bg-warning mb-3">
+                        <i class="fas fa-sign-out-alt text-white fa-2x"></i>
+                    </div>
+                    <h6 class="text-muted mb-2">Pending Checkouts</h6>
+                    <h3 class="mb-0">{{ stats.pending_checkouts }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Primary Actions Row -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-lightning-bolt"></i> Primary Tasks</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <a href="{{ url_for('add_customer') }}" class="btn btn-primary btn-block btn-sm">
+                                <i class="fas fa-user-plus"></i> Add Customer
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <a href="{{ url_for('check_availability') }}" class="btn btn-info btn-block btn-sm">
+                                <i class="fas fa-search"></i> Check Availability
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <a href="{{ url_for('book_room') }}" class="btn btn-success btn-block btn-sm">
+                                <i class="fas fa-calendar-plus"></i> Book Room
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <a href="{{ url_for('bookings') }}" class="btn btn-secondary btn-block btn-sm">
+                                <i class="fas fa-list"></i> View Bookings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Operational Section -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-cogs"></i> Guest Services</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-users"></i> Customer Management</span>
+                            <a href="{{ url_for('customers') }}" class="btn btn-sm btn-outline-primary">Manage</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-credit-card"></i> Process Payments</span>
+                            <a href="{{ url_for('bookings') }}" class="btn btn-sm btn-outline-primary">Pay</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-receipt"></i> Generate Invoice</span>
+                            <a href="{{ url_for('bookings') }}" class="btn btn-sm btn-outline-primary">Invoice</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-star"></i> Your Feedback</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">Share feedback about the system or operations with management.</p>
+                    <a href="{{ url_for('feedback') }}" class="btn btn-outline-success btn-block">
+                        <i class="fas fa-comments"></i> Submit Feedback
+                    </a>
+                    <hr>
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle"></i> Your feedback helps us improve the system and services.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Reference -->
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <strong><i class="fas fa-bell"></i> Quick Tips:</strong>
+                <ul class="mb-0 mt-2">
+                    <li>Check available rooms before accepting bookings</li>
+                    <li>Always verify customer ID proof during check-in</li>
+                    <li>Process payments before generating invoices</li>
+                    <li>Submit feedback if you encounter any issues or have suggestions</li>
+                </ul>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.icon-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.bg-gradient-receptionist {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.btn-block {
+    display: block;
+    width: 100%;
+}
+
+.card {
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Customers - Hotel Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-2">
+                <i class="fas fa-users"></i> Customers
+            </h1>
+            <p class="text-muted">Manage and search customers</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h5 class="mb-0">Customer List</h5>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" id="searchBox" class="form-control" placeholder="Search by name or phone">
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="alertBox"></div>
+                    <div id="loadingSpinner" class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                    <div class="table-responsive" id="tableContainer" style="display:none;">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Phone</th>
+                                    <th>Email</th>
+                                    <th>ID Proof</th>
+                                    <th>City</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="noDataMessage" class="text-center text-muted" style="display:none;">
+                        <i class="fas fa-info-circle"></i> No customers found
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function loadCustomers(searchTerm = '') {
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const tableContainer = document.getElementById('tableContainer');
+        const noDataMessage = document.getElementById('noDataMessage');
+        
+        loadingSpinner.style.display = 'block';
+        tableContainer.style.display = 'none';
+        noDataMessage.style.display = 'none';
+        
+        try {
+            const response = await fetch('/customers', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ search: searchTerm })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success && data.data.length > 0) {
+                const tbody = document.getElementById('customerTableBody');
+                tbody.innerHTML = '';
+                
+                data.data.forEach(customer => {
+                    const row = `
+                        <tr>
+                            <td>${customer.customer_id}</td>
+                            <td>${customer.first_name} ${customer.last_name}</td>
+                            <td>${customer.phone_number}</td>
+                            <td>${customer.email || 'N/A'}</td>
+                            <td>${customer.id_proof_type}: ${customer.id_proof_number}</td>
+                            <td>${customer.city || 'N/A'}</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="viewCustomer(${customer.customer_id})">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                loadingSpinner.style.display = 'none';
+                tableContainer.style.display = 'block';
+            } else {
+                loadingSpinner.style.display = 'none';
+                noDataMessage.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Error loading customers:', error);
+            loadingSpinner.style.display = 'none';
+            document.getElementById('alertBox').innerHTML = '<div class="alert alert-danger">Error loading customers</div>';
+        }
+    }
+    
+    function viewCustomer(customerId) {
+        // In a real application, you would navigate to a detail page or show a modal
+        alert(`Viewing customer ${customerId}`);
+    }
+    
+    // Load customers on page load
+    loadCustomers();
+    
+    // Search functionality
+    document.getElementById('searchBox').addEventListener('input', (e) => {
+        loadCustomers(e.target.value);
+    });
+</script>
+{% endblock %}

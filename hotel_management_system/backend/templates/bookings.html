@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Bookings - Hotel Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-2">
+                <i class="fas fa-calendar-check"></i> Bookings
+            </h1>
+            <p class="text-muted">View and manage all bookings</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="mb-0">Booking List</h5>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" id="searchBox" class="form-control" placeholder="Search bookings...">
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="alertBox"></div>
+                    <div id="loadingSpinner" class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                    <div class="table-responsive" id="tableContainer" style="display:none;">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Booking ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Phone</th>
+                                    <th>Room</th>
+                                    <th>Check-in</th>
+                                    <th>Check-out</th>
+                                    <th>Guests</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bookingTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="noDataMessage" class="text-center text-muted" style="display:none;">
+                        <i class="fas fa-inbox"></i> No bookings found
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function getStatusBadge(status) {
+        const badges = {
+            'Pending': 'warning',
+            'Confirmed': 'info',
+            'Checked In': 'success',
+            'Checked Out': 'secondary',
+            'Cancelled': 'danger'
+        };
+        const badgeClass = badges[status] || 'secondary';
+        return `<span class="badge bg-${badgeClass}">${status}</span>`;
+    }
+    
+    async function loadBookings(searchTerm = '') {
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const tableContainer = document.getElementById('tableContainer');
+        const noDataMessage = document.getElementById('noDataMessage');
+        
+        loadingSpinner.style.display = 'block';
+        tableContainer.style.display = 'none';
+        noDataMessage.style.display = 'none';
+        
+        try {
+            const response = await fetch('/bookings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ search: searchTerm })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success && data.data.length > 0) {
+                const tbody = document.getElementById('bookingTableBody');
+                tbody.innerHTML = '';
+                
+                data.data.forEach(booking => {
+                    const row = `
+                        <tr>
+                            <td>#${booking.booking_id}</td>
+                            <td>${booking.first_name} ${booking.last_name}</td>
+                            <td>${booking.phone_number}</td>
+                            <td>${booking.room_number} (${booking.room_type})</td>
+                            <td>${booking.check_in_date}</td>
+                            <td>${booking.check_out_date}</td>
+                            <td>${booking.number_of_guests}</td>
+                            <td>${getStatusBadge(booking.booking_status)}</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="viewBooking(${booking.booking_id})">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                ${booking.booking_status === 'Confirmed' ? `
+                                    <button class="btn btn-sm btn-success" onclick="viewPayment(${booking.booking_id})">
+                                        <i class="fas fa-credit-card"></i> Payment
+                                    </button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                loadingSpinner.style.display = 'none';
+                tableContainer.style.display = 'block';
+            } else {
+                loadingSpinner.style.display = 'none';
+                noDataMessage.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Error loading bookings:', error);
+            loadingSpinner.style.display = 'none';
+            document.getElementById('alertBox').innerHTML = '<div class="alert alert-danger">Error loading bookings</div>';
+        }
+    }
+    
+    function viewBooking(bookingId) {
+        fetch(`/api/booking-details/${bookingId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const booking = data.data;
+                    alert(`
+Booking ID: ${booking.booking_id}
+Customer: ${booking.first_name} ${booking.last_name}
+Room: ${booking.room_number}
+Check-in: ${booking.check_in_date}
+Check-out: ${booking.check_out_date}
+Guests: ${booking.number_of_guests}
+Status: ${booking.booking_status}
+                    `);
+                }
+            });
+    }
+    
+    function viewPayment(bookingId) {
+        window.location.href = `/payment/${bookingId}`;
+    }
+    
+    // Load bookings on page load
+    loadBookings();
+    
+    // Search functionality
+    document.getElementById('searchBox').addEventListener('input', (e) => {
+        loadBookings(e.target.value);
+    });
+</script>
+{% endblock %}

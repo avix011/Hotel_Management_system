@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Feedback - Hotel Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-feedback text-white">
+                <div class="card-body">
+                    <h2 class="card-title mb-0">
+                        <i class="fas fa-comments"></i> Feedback Management
+                    </h2>
+                    <p class="card-text mt-2">Share your feedback about the system and operations.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Feedback Form (for Receptionist) -->
+        {% if role == 'Receptionist' %}
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-pen"></i> Submit Feedback</h5>
+                </div>
+                <div class="card-body">
+                    <form id="feedbackForm">
+                        <div class="form-group">
+                            <label for="subject">Subject <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="subject" name="subject" required 
+                                   placeholder="e.g., System Issue, Suggestion, Feature Request">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="message">Message <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="message" name="message" rows="4" required 
+                                      placeholder="Describe your feedback in detail..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="priority">Priority</label>
+                            <select class="form-control" id="priority" name="priority">
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                                <option value="Urgent">Urgent</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-block">
+                            <i class="fas fa-paper-plane"></i> Submit Feedback
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback List -->
+        <div class="col-lg-8">
+            {% if is_admin %}
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> All Staff Feedback</h5>
+                </div>
+                <div class="card-body">
+                    {% else %}
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0"><i class="fas fa-list"></i> Your Feedback</h5>
+                        </div>
+                        <div class="card-body">
+                            {% endif %}
+
+                            {% if feedback %}
+                                <div class="feedback-list">
+                                    {% for item in feedback %}
+                                    <div class="feedback-item border-bottom pb-3 mb-3">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <h6 class="mb-1">{{ item.subject }}</h6>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-user"></i> {{ item.username }} 
+                                                    <span class="badge badge-secondary">{{ item.role }}</span>
+                                                </small>
+                                            </div>
+                                            <span class="badge badge-{% if item.priority == 'Urgent' %}danger{% elif item.priority == 'High' %}warning{% elif item.priority == 'Medium' %}info{% else %}secondary{% endif %}">
+                                                {{ item.priority }}
+                                            </span>
+                                        </div>
+                                        <p class="mb-2 text-dark">{{ item.message }}</p>
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar"></i> {{ item.created_at.strftime('%d-%m-%Y %H:%M') }}
+                                            {% if item.status %}
+                                            <span class="ml-2 badge badge-success">{{ item.status }}</span>
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="alert alert-info" role="alert">
+                                    <i class="fas fa-info-circle"></i> No feedback submitted yet.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+        </div>
+        {% else %}
+        <!-- For Admin viewing all feedback -->
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> All Staff Feedback</h5>
+                </div>
+                <div class="card-body">
+                    {% if feedback %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Staff Member</th>
+                                        <th>Role</th>
+                                        <th>Priority</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Message</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in feedback %}
+                                    <tr>
+                                        <td>{{ item.subject }}</td>
+                                        <td>{{ item.username }}</td>
+                                        <td><span class="badge badge-secondary">{{ item.role }}</span></td>
+                                        <td>
+                                            <span class="badge badge-{% if item.priority == 'Urgent' %}danger{% elif item.priority == 'High' %}warning{% elif item.priority == 'Medium' %}info{% else %}secondary{% endif %}">
+                                                {{ item.priority }}
+                                            </span>
+                                        </td>
+                                        <td>{{ item.created_at.strftime('%d-%m-%Y %H:%M') }}</td>
+                                        <td>
+                                            {% if item.status %}
+                                            <span class="badge badge-success">{{ item.status }}</span>
+                                            {% else %}
+                                            <span class="badge badge-warning">New</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><small>{{ item.message[:50] }}...</small></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info" role="alert">
+                            <i class="fas fa-info-circle"></i> No feedback submitted yet.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.bg-gradient-feedback {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.feedback-item {
+    padding: 15px;
+    border-radius: 5px;
+    background-color: #f8f9fa;
+    transition: all 0.3s;
+}
+
+.feedback-item:hover {
+    background-color: #e9ecef;
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 0.4rem 0.6rem;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.btn-success:hover {
+    background-color: #28a745;
+    transform: translateY(-2px);
+}
+</style>
+
+<script>
+document.getElementById('feedbackForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const subject = document.getElementById('subject').value.trim();
+    const message = document.getElementById('message').value.trim();
+    const priority = document.getElementById('priority').value;
+    
+    if (!subject || !message) {
+        showAlert('Please fill in all required fields', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch('{{ url_for("api_submit_feedback") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                subject: subject,
+                message: message,
+                priority: priority
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Feedback submitted successfully!', 'success');
+            document.getElementById('feedbackForm').reset();
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showAlert(data.message || 'Failed to submit feedback', 'danger');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('An error occurred while submitting feedback', 'danger');
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Rooms - Hotel Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="fas fa-bed"></i> Room Management
+                    </h1>
+                    <p class="text-muted">Manage hotel rooms and their status</p>
+                </div>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addRoomModal">
+                    <i class="fas fa-plus"></i> Add Room
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Room Inventory</h5>
+                </div>
+                <div class="card-body">
+                    <div id="alertBox"></div>
+                    <div id="loadingSpinner" class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                    <div class="table-responsive" id="tableContainer" style="display:none;">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Room No.</th>
+                                    <th>Type</th>
+                                    <th>Floor</th>
+                                    <th>Price/Night</th>
+                                    <th>Capacity</th>
+                                    <th>Status</th>
+                                    <th>Amenities</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roomTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Room Modal -->
+<div class="modal fade" id="addRoomModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Room</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addRoomForm">
+                    <div class="mb-3">
+                        <label class="form-label">Room Number <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="roomNumber" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Room Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="roomTypeInput" required>
+                            <option value="Single">Single</option>
+                            <option value="Double">Double</option>
+                            <option value="Suite">Suite</option>
+                            <option value="Deluxe">Deluxe</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Price per Night <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="roomPrice" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Capacity <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="roomCapacity" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Floor Number <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="roomFloor" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amenities</label>
+                        <textarea class="form-control" id="roomAmenities" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="submitAddRoom()">Add Room</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function getStatusBadge(status) {
+        const badges = {
+            'Available': 'success',
+            'Booked': 'danger',
+            'Maintenance': 'warning',
+            'Out of Service': 'secondary'
+        };
+        const badgeClass = badges[status] || 'secondary';
+        return `<span class="badge bg-${badgeClass}">${status}</span>`;
+    }
+    
+    async function loadRooms() {
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const tableContainer = document.getElementById('tableContainer');
+        
+        loadingSpinner.style.display = 'block';
+        tableContainer.style.display = 'none';
+        
+        try {
+            const response = await fetch('/rooms', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ action: 'get_all' })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                const tbody = document.getElementById('roomTableBody');
+                tbody.innerHTML = '';
+                
+                data.data.forEach(room => {
+                    const row = `
+                        <tr>
+                            <td>${room.room_number}</td>
+                            <td>${room.room_type}</td>
+                            <td>${room.floor_number}</td>
+                            <td>₹${room.price_per_night}</td>
+                            <td>${room.capacity}</td>
+                            <td>${getStatusBadge(room.status)}</td>
+                            <td>${room.amenities}</td>
+                            <td>
+                                <select class="form-select form-select-sm" onchange="updateRoomStatus(${room.room_id}, this.value)">
+                                    <option value="Available" ${room.status === 'Available' ? 'selected' : ''}>Available</option>
+                                    <option value="Maintenance" ${room.status === 'Maintenance' ? 'selected' : ''}>Maintenance</option>
+                                    <option value="Out of Service" ${room.status === 'Out of Service' ? 'selected' : ''}>Out of Service</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                loadingSpinner.style.display = 'none';
+                tableContainer.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Error loading rooms:', error);
+        }
+    }
+    
+    async function updateRoomStatus(roomId, status) {
+        try {
+            const response = await fetch('/rooms', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    action: 'update_status',
+                    room_id: roomId,
+                    status: status
+                })
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                document.getElementById('alertBox').innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i> Room status updated</div>';
+            }
+        } catch (error) {
+            console.error('Error updating room status:', error);
+        }
+    }
+    
+    async function submitAddRoom() {
+        const data = {
+            action: 'add',
+            room_number: document.getElementById('roomNumber').value,
+            room_type: document.getElementById('roomTypeInput').value,
+            price_per_night: parseFloat(document.getElementById('roomPrice').value),
+            capacity: parseInt(document.getElementById('roomCapacity').value),
+            floor_number: parseInt(document.getElementById('roomFloor').value),
+            amenities: document.getElementById('roomAmenities').value
+        };
+        
+        try {
+            const response = await fetch('/rooms', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                document.getElementById('alertBox').innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i> Room added successfully</div>';
+                document.getElementById('addRoomForm').reset();
+                bootstrap.Modal.getInstance(document.getElementById('addRoomModal')).hide();
+                loadRooms();
+            }
+        } catch (error) {
+            console.error('Error adding room:', error);
+        }
+    }
+    
+    // Load rooms on page load
+    loadRooms();
+</script>
+{% endblock %}

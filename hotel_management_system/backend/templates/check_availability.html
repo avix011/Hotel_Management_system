@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Check Availability - Hotel Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-2">
+                <i class="fas fa-door-open"></i> Check Room Availability
+            </h1>
+            <p class="text-muted">Find available rooms based on your dates and preferences</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Search Criteria</h5>
+                </div>
+                <div class="card-body">
+                    <form id="searchForm">
+                        <div class="mb-3">
+                            <label class="form-label">Check-in Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="checkInDate" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Check-out Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="checkOutDate" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Room Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="roomType" required>
+                                <option value="">Select Room Type</option>
+                                {% for room_type in room_types %}
+                                <option value="{{ room_type.room_type }}">{{ room_type.room_type }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> Search Rooms
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Available Rooms</h5>
+                </div>
+                <div class="card-body">
+                    <div id="alertBox"></div>
+
+                    <div id="loadingSpinner" class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+
+                    <div id="roomsContainer" style="display:none;">
+                        <div id="roomsList"></div>
+                    </div>
+
+                    <div id="noRoomsMessage" class="text-center text-muted" style="display:none;">
+                        <i class="fas fa-inbox"></i> No available rooms found. Please try different dates.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .room-card {
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .room-card:hover {
+        border-color: #007bff;
+        box-shadow: 0 5px 15px rgba(0, 123, 255, 0.2);
+    }
+    
+    .room-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    
+    .room-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 10px 0;
+        font-size: 14px;
+    }
+    
+    .detail-item {
+        padding: 8px;
+        background: #f8f9fa;
+        border-radius: 5px;
+    }
+    
+    .detail-label {
+        font-weight: 600;
+        color: #666;
+        font-size: 12px;
+    }
+    
+    .detail-value {
+        color: #333;
+    }
+</style>
+
+<script>
+    // Set minimum date to today
+    const today = new Date();
+    const minDate = today.toISOString().split('T')[0];
+    document.getElementById('checkInDate').setAttribute('min', minDate);
+    document.getElementById('checkOutDate').setAttribute('min', minDate);
+    
+    // Update checkout date minimum when checkin date changes
+    document.getElementById('checkInDate').addEventListener('change', (e) => {
+        const checkInDate = new Date(e.target.value);
+        checkInDate.setDate(checkInDate.getDate() + 1);
+        const minCheckOut = checkInDate.toISOString().split('T')[0];
+        document.getElementById('checkOutDate').setAttribute('min', minCheckOut);
+    });
+    
+    document.getElementById('searchForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const checkInDate = document.getElementById('checkInDate').value;
+        const checkOutDate = document.getElementById('checkOutDate').value;
+        const roomType = document.getElementById('roomType').value;
+        
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const roomsContainer = document.getElementById('roomsContainer');
+        const noRoomsMessage = document.getElementById('noRoomsMessage');
+        const alertBox = document.getElementById('alertBox');
+        
+        loadingSpinner.style.display = 'block';
+        roomsContainer.style.display = 'none';
+        noRoomsMessage.style.display = 'none';
+        
+        try {
+            const response = await fetch('/check-availability', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    check_in_date: checkInDate,
+                    check_out_date: checkOutDate,
+                    room_type: roomType
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success && data.rooms.length > 0) {
+                const roomsList = document.getElementById('roomsList');
+                roomsList.innerHTML = '';
+                
+                data.rooms.forEach(room => {
+                    const totalCost = room.price_per_night * data.num_days;
+                    const roomHtml = `
+                        <div class="room-card">
+                            <div class="room-header">
+                                <div>
+                                    <h6 class="mb-0">Room #${room.room_number}</h6>
+                                    <small class="text-muted">${room.room_type} - Floor ${room.floor_number}</small>
+                                </div>
+                                <button class="btn btn-success" onclick="bookRoom(${room.room_id})">
+                                    <i class="fas fa-check"></i> Book Room
+                                </button>
+                            </div>
+                            <div class="room-details">
+                                <div class="detail-item">
+                                    <div class="detail-label">Price per Night</div>
+                                    <div class="detail-value">₹${room.price_per_night}</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Total Cost (${data.num_days} nights)</div>
+                                    <div class="detail-value">₹${totalCost}</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Capacity</div>
+                                    <div class="detail-value">${room.capacity} guest(s)</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Amenities</div>
+                                    <div class="detail-value">${room.amenities}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    roomsList.innerHTML += roomHtml;
+                });
+                
+                loadingSpinner.style.display = 'none';
+                roomsContainer.style.display = 'block';
+            } else {
+                loadingSpinner.style.display = 'none';
+                noRoomsMessage.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            loadingSpinner.style.display = 'none';
+            alertBox.innerHTML = '<div class="alert alert-danger">Error searching rooms. Please try again.</div>';
+        }
+    });
+    
+    function bookRoom(roomId) {
+        const checkInDate = document.getElementById('checkInDate').value;
+        const checkOutDate = document.getElementById('checkOutDate').value;
+        sessionStorage.setItem('bookingData', JSON.stringify({
+            room_id: roomId,
+            check_in_date: checkInDate,
+            check_out_date: checkOutDate
+        }));
+        window.location.href = '/book-room';
+    }
+</script>
+{% endblock %}
